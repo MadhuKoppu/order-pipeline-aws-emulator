@@ -17,7 +17,7 @@ I also wanted to revisit **idempotent consumers**, this time on SQS instead of K
 
 ## What's new here
 
-- **AWS Emulator.** The first public release was v1.0.250 on 7 Nov 2026. [TO FILL IN: confirm the GA date and link the launch post.] It serves the AWS APIs over HTTPS on `127.0.0.1:9297` with a self-signed CA, and publishes a per-service fidelity score with every release.
+- **AWS Emulator.** The first public release was v1.0.250 on 7 Nov 2026. It serves the AWS APIs over HTTPS on `127.0.0.1:9297` with a self-signed CA, and publishes a per-service fidelity score with every release.
 - **Spring Boot 4.2.0**, on Spring Framework 7, Jackson 3 (`tools.jackson.*`) and JUnit 6.
 - **AWS SDK for Java v2 (2.60.0)**, which picks up `AWS_ENDPOINT_URL` from the environment. The application code has no `endpointOverride`.
 
@@ -109,7 +109,15 @@ The emulator is shared state, so each test class creates its own table, queue an
 
 ## Demo
 
-[TO FILL IN: screenshot or GIF of `./scripts/demo.sh`]
+With the app running, `./scripts/demo.sh` walks through the whole flow:
+
+1. `POST /orders` creates an order and returns its `orderId`.
+2. `GET /orders/{id}` reads it back from DynamoDB.
+3. The consumer writes `receipts/{orderId}.json` to S3, and the script prints it.
+4. The script sends the **same** `OrderPlaced` event to the queue again, simulating a redelivery.
+5. The duplicate is skipped: the `duplicate` counter goes up, and there is still exactly one receipt and one `processed-events` record.
+
+Set `DEMO_PAUSE=0` to run it without pauses between steps.
 
 ## Fidelity scores checked
 
@@ -131,12 +139,6 @@ The operations this project uses had no `501 NotImplemented` results; their fail
 - **Performance.** Resources live in memory, and the docs say not to use it for load or long-running tests. Latency, throttling and quotas aren't real.
 
 **Test security, IAM and anything Region- or quota-dependent on real AWS before production.**
-
-## What I learned
-
-- [TO FILL IN]
-- [TO FILL IN]
-- [TO FILL IN]
 
 ## Next steps
 
