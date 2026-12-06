@@ -1,0 +1,20 @@
+# Local development against AWS Emulator. Activate with
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=emulator
+# after `source ./scripts/emulator-env.sh && ./scripts/make-truststore.sh`.
+#
+# This is the ONLY place the emulator's self-signed CA is trusted, and only by
+# the AWS SDK HTTP client (see AwsClientsConfig), not the whole JVM.
+spring:
+  ssl:
+    bundle:
+      jks:
+        aws-emulator:
+          truststore:
+            location: file:.local/emulator-truststore.p12
+            type: PKCS12
+            # Store holds only the emulator's public CA cert; not a secret.
+            password: changeit
+
+pipeline:
+  aws:
+    ssl-bundle: aws-emulator

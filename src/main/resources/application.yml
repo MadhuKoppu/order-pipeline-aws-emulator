@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: order-pipeline
+
+pipeline:
+  orders-table: orders
+  processed-events-table: processed-events
+  order-events-queue: order-events
+  receipts-bucket: order-receipts
+  consumer:
+    enabled: true
+    max-messages: 5
+    wait-time-seconds: 20
+    visibility-timeout-seconds: 30
+    shutdown-timeout: 25s
+  aws:
+    # Empty = JVM default trust store. Only the emulator profile sets this.
+    ssl-bundle: ""
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  structured:
+    # JSON logs (Elastic Common Schema). Key/value pairs added with SLF4J's
+    # fluent API (addKeyValue) become fields, e.g. orderId.
+    format:
+      console: ecs
