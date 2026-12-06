@@ -1,0 +1,24 @@
+# Build output
+target/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Generated emulator trust store and any emulator credential/cert files
+.local/
+*.p12
+*.jks
+*.pem
+emulator_credentials
+.aws/
+
+# OS noise
+.DS_Store
+Thumbs.db
