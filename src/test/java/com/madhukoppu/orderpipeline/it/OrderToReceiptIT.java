@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
-/** Test 2: an order placed over HTTP ends up as a receipt in S3. */
+/** Test 2: an order placed over HTTP ends up as a receipt in S3, with an insight behind the API. */
 class OrderToReceiptIT extends AbstractEmulatorIT {
 
     @Test
@@ -28,5 +28,9 @@ class OrderToReceiptIT extends AbstractEmulatorIT {
         assertThat(receipt.get("currency").asString()).isEqualTo("EUR");
         assertThat(receipt.get("total").decimalValue()).isEqualByComparingTo("7.50");
         assertThat(outcomeCount("processed")).isEqualTo(1);
+
+        JsonNode insight = http().get().uri("/orders/{id}/insight", orderId).retrieve().body(JsonNode.class);
+        assertThat(insight.get("orderId").asString()).isEqualTo(orderId);
+        assertThat(insight.get("source").asString()).isEqualTo("LLM");
     }
 }

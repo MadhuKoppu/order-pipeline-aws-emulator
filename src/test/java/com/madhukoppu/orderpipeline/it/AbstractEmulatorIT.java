@@ -54,7 +54,10 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "pipeline.consumer.wait-time-seconds=1",
         "pipeline.consumer.visibility-timeout-seconds=2",
-        "pipeline.consumer.shutdown-timeout=5s"
+        "pipeline.consumer.shutdown-timeout=5s",
+        // Must stay below the 2s visibility timeout (1 + 1 retry attempts); see PipelineProperties.
+        "pipeline.ai.timeout=500ms",
+        "pipeline.ai.provider=mock"
 })
 @DirtiesContext
 abstract class AbstractEmulatorIT {
@@ -67,6 +70,7 @@ abstract class AbstractEmulatorIT {
         registry.add("pipeline.processed-events-table", () -> "processed-events-it-" + suffix);
         registry.add("pipeline.order-events-queue", () -> "order-events-it-" + suffix);
         registry.add("pipeline.receipts-bucket", () -> "order-receipts-it-" + suffix);
+        registry.add("pipeline.order-insights-table", () -> "order-insights-it-" + suffix);
     }
 
     @BeforeAll
@@ -150,6 +154,22 @@ abstract class AbstractEmulatorIT {
 
     protected int processedEventsTableSize() {
         return dynamoDb.scan(r -> r.tableName(properties.processedEventsTable()).consistentRead(true)).count();
+    }
+
+    protected Optional<Map<String, AttributeValue>> insightRecord(String orderId) {
+        var item = dynamoDb.getItem(r -> r.tableName(properties.orderInsightsTable())
+                .key(Map.of("orderId", AttributeValue.fromS(orderId)))
+                .consistentRead(true)).item();
+        return item == null || item.isEmpty() ? Optional.empty() : Optional.of(item);
+    }
+
+    protected int insightsTableSize() {
+        return dynamoDb.scan(r -> r.tableName(properties.orderInsightsTable()).consistentRead(true)).count();
+    }
+
+    protected double insightCount(String outcome) {
+        Counter counter = meters.find("ai.insight.calls").tag("outcome", outcome).counter();
+        return counter == null ? 0 : counter.count();
     }
 
     protected double outcomeCount(String outcome) {
