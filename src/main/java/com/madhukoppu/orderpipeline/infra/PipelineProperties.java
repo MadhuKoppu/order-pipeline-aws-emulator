@@ -26,6 +26,22 @@ public record PipelineProperties(
         @Valid @NotNull Aws aws,
         @Valid @NotNull Ai ai) {
 
+    /**
+     * The worst-case model wait must fit inside the SQS visibility timeout. Otherwise
+     * the message becomes visible again while we are still waiting on the model, and a
+     * second consumer starts the same work. Checked at startup so this fails fast.
+     */
+    public PipelineProperties {
+        if (consumer != null && ai != null && ai.timeout() != null) {
+            Duration worstCase = ai.timeout().multipliedBy(1L + ai.maxRetries());
+            Duration visibility = Duration.ofSeconds(consumer.visibilityTimeoutSeconds());
+            if (worstCase.compareTo(visibility) >= 0) {
+                throw new IllegalArgumentException("pipeline.ai.timeout x (1 + max-retries) = " + worstCase
+                        + " must be shorter than the visibility timeout " + visibility);
+            }
+        }
+    }
+
     public record Consumer(
             boolean enabled,
             /* SQS allows 1-10 messages per ReceiveMessage call. */
