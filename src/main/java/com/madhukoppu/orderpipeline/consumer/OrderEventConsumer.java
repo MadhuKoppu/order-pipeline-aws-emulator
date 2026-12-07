@@ -125,8 +125,8 @@ public class OrderEventConsumer implements SmartLifecycle {
     private void handle(Message message) {
         try {
             processor.process(message.messageId(), message.body());
-            // Step 3: delete only after the receipt and processed marker are both
-            // durable (or the message was judged malformed).
+            // Step 4: delete only after the receipt, insight and processed marker
+            // are all durable (or the message was judged malformed).
             sqs.deleteMessage(r -> r.queueUrl(queueUrl).receiptHandle(message.receiptHandle()));
         } catch (RuntimeException e) {
             // Not deleted: SQS redelivers it after the visibility timeout, and the

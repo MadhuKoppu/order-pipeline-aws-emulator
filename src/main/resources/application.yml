@@ -1,12 +1,47 @@
 spring:
   application:
     name: order-pipeline
+  ai:
+    model:
+      # Exactly one chat model, chosen by AI_PROVIDER. "mock" matches no Spring AI
+      # provider, so none is configured and no key is needed.
+      chat: ${AI_PROVIDER:mock}
+      # Only chat is used. These would otherwise default on and demand an OpenAI key.
+      embedding: none
+      image: none
+      moderation: none
+      decision: none
+      audio:
+        speech: none
+        transcription: none
+    # One attempt per call inside Spring AI; OrderInsightService owns retries and the timeout.
+    retry:
+      max-attempts: 1
+    # Keys come only from the environment; see .env.example.
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      timeout: ${AI_TIMEOUT:5s}
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      timeout: ${AI_TIMEOUT:5s}
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_MODEL:qwen2.5:1.5b}
+          temperature: 0.2
 
 pipeline:
   orders-table: orders
   processed-events-table: processed-events
   order-events-queue: order-events
   receipts-bucket: order-receipts
+  order-insights-table: order-insights
+  ai:
+    provider: ${AI_PROVIDER:mock}
+    timeout: ${AI_TIMEOUT:5s}
+    max-retries: 1
+    mock-latency: ${AI_MOCK_LATENCY:0ms}
   consumer:
     enabled: true
     max-messages: 5

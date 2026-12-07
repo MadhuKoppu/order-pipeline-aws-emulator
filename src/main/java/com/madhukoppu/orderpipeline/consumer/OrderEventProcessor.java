@@ -1,6 +1,7 @@
 package com.madhukoppu.orderpipeline.consumer;
 
 import com.madhukoppu.orderpipeline.domain.OrderPlacedEvent;
+import com.madhukoppu.orderpipeline.insight.OrderInsightService;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,12 +19,17 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li><b>Write the receipt to S3</b> at a deterministic key. Repeating it
  *       overwrites the same object with the same bytes, so it is naturally
  *       idempotent.</li>
+ *   <li><b>Ensure the order insight</b> (risk assessment) exists. The model is not
+ *       deterministic, so this step is made idempotent differently: the first insight
+ *       is stored in order-insights with a conditional write, and every redelivery
+ *       reuses it instead of calling the model again. A model failure falls back to
+ *       rules and never throws (see {@link OrderInsightService}).</li>
  *   <li><b>Record the orderId in processed-events</b> with a conditional write
  *       (attribute_not_exists). DynamoDB guarantees only one writer wins; a
  *       ConditionalCheckFailedException means a duplicate.</li>
  *   <li><b>Delete the message</b> (done by {@link OrderEventConsumer}) only after
- *       both succeed. A crash before this point just means redelivery, which
- *       steps 1 and 2 tolerate.</li>
+ *       all three succeed. A crash before this point just means redelivery, which
+ *       steps 1 to 3 tolerate.</li>
  * </ol>
  *
  * <p><b>Why not mark "processed" first?</b> If we recorded the orderId and then
@@ -40,19 +46,21 @@ public class OrderEventProcessor {
 
     private final JsonMapper json;
     private final ReceiptStore receipts;
+    private final OrderInsightService insights;
     private final ProcessedEventStore processedEvents;
     private final MeterRegistry meters;
 
-    public OrderEventProcessor(JsonMapper json, ReceiptStore receipts,
+    public OrderEventProcessor(JsonMapper json, ReceiptStore receipts, OrderInsightService insights,
                                ProcessedEventStore processedEvents, MeterRegistry meters) {
         this.json = json;
         this.receipts = receipts;
+        this.insights = insights;
         this.processedEvents = processedEvents;
         this.meters = meters;
     }
 
     /**
-     * @throws RuntimeException if S3 or DynamoDB fails; the caller must then leave
+     * @throws RuntimeException if S3 or DynamoDB fails (never because of the model); the caller must then leave
      *                          the message on the queue so it is redelivered.
      */
     public Outcome process(String messageId, String body) {
@@ -61,22 +69,29 @@ public class OrderEventProcessor {
             return count(Outcome.MALFORMED);
         }
 
-        // Step 1: idempotent side effect first.
+        // Step 1: idempotent side effect first. The receipt stays deterministic:
+        // nothing from the model goes into it.
         receipts.write(Receipt.from(event));
 
-        // Step 2: the "done" marker last. Only one delivery can win this write.
+        // Step 2: the non-deterministic effect, made idempotent by storing it.
+        OrderInsightService.Result insight = insights.ensureInsight(event);
+
+        // Step 3: the "done" marker last. Only one delivery can win this write.
         boolean firstTime = processedEvents.markProcessed(event.orderId());
 
         if (firstTime) {
             log.atInfo().setMessage("Order event processed")
                     .addKeyValue("orderId", event.orderId())
                     .addKeyValue("messageId", messageId)
+                    .addKeyValue("insightOutcome", insight.outcome())
+                    .addKeyValue("riskLevel", insight.insight().riskLevel())
                     .log();
             return count(Outcome.PROCESSED);
         }
         log.atInfo().setMessage("Duplicate order event skipped")
                 .addKeyValue("orderId", event.orderId())
                 .addKeyValue("messageId", messageId)
+                .addKeyValue("insightOutcome", insight.outcome())
                 .log();
         return count(Outcome.DUPLICATE);
     }

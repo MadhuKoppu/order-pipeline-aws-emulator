@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -20,8 +21,10 @@ public record PipelineProperties(
         @NotBlank String processedEventsTable,
         @NotBlank String orderEventsQueue,
         @NotBlank String receiptsBucket,
+        @NotBlank String orderInsightsTable,
         @Valid @NotNull Consumer consumer,
-        @Valid @NotNull Aws aws) {
+        @Valid @NotNull Aws aws,
+        @Valid @NotNull Ai ai) {
 
     public record Consumer(
             boolean enabled,
@@ -39,5 +42,19 @@ public record PipelineProperties(
      *                  empty means the JVM's default trust store (production).
      */
     public record Aws(String sslBundle) {
+    }
+
+    /**
+     * @param provider    mock (default), openai, anthropic or ollama; env AI_PROVIDER
+     * @param timeout     per attempt; env AI_TIMEOUT
+     * @param maxRetries  extra attempts after a timeout or error (invalid output is not retried)
+     * @param mockLatency artificial delay of the mock model, to exercise the timeout path
+     */
+    public record Ai(
+            @NotBlank @Pattern(regexp = "mock|openai|anthropic|ollama",
+                    message = "must be one of mock, openai, anthropic, ollama") String provider,
+            @NotNull Duration timeout,
+            @Min(0) @Max(3) int maxRetries,
+            @NotNull Duration mockLatency) {
     }
 }

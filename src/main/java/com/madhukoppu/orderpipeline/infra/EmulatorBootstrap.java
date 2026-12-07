@@ -47,18 +47,20 @@ class EmulatorBootstrap implements InitializingBean {
     public void afterPropertiesSet() {
         createTable(properties.ordersTable());
         createTable(properties.processedEventsTable());
+        createTable(properties.orderInsightsTable());
         // CreateQueue is idempotent when the attributes match.
         sqs.createQueue(r -> r.queueName(properties.orderEventsQueue()));
         createBucket(properties.receiptsBucket());
         log.atInfo().setMessage("Emulator resources ready")
                 .addKeyValue("ordersTable", properties.ordersTable())
                 .addKeyValue("processedEventsTable", properties.processedEventsTable())
+                .addKeyValue("orderInsightsTable", properties.orderInsightsTable())
                 .addKeyValue("queue", properties.orderEventsQueue())
                 .addKeyValue("bucket", properties.receiptsBucket())
                 .log();
     }
 
-    /** Both tables use orderId as the partition key. */
+    /** All three tables use orderId as the partition key. */
     private void createTable(String name) {
         try {
             dynamoDb.createTable(r -> r.tableName(name)

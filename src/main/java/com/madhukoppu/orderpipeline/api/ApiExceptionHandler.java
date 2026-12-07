@@ -32,8 +32,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return super.handleMethodArgumentNotValid(ex, headers, status, request);
     }
 
-    @ExceptionHandler(OrderNotFoundException.class)
-    ProblemDetail notFound(OrderNotFoundException e) {
+    @ExceptionHandler({OrderNotFoundException.class, InsightNotReadyException.class})
+    ProblemDetail notFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 }

@@ -2,6 +2,8 @@ package com.madhukoppu.orderpipeline.api;
 
 import com.madhukoppu.orderpipeline.domain.Order;
 import com.madhukoppu.orderpipeline.domain.OrderService;
+import com.madhukoppu.orderpipeline.insight.OrderInsight;
+import com.madhukoppu.orderpipeline.insight.OrderInsightStore;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 class OrderController {
 
     private final OrderService orders;
+    private final OrderInsightStore insights;
 
-    OrderController(OrderService orders) {
+    OrderController(OrderService orders, OrderInsightStore insights) {
         this.orders = orders;
+        this.insights = insights;
     }
 
     record CreateOrderResponse(String orderId) {
@@ -36,5 +40,11 @@ class OrderController {
     @GetMapping("/{orderId}")
     Order get(@PathVariable String orderId) {
         return orders.getOrder(orderId);
+    }
+
+    /** 404 until the consumer has processed the order's event (or for an unknown order). */
+    @GetMapping("/{orderId}/insight")
+    OrderInsight insight(@PathVariable String orderId) {
+        return insights.find(orderId).orElseThrow(() -> new InsightNotReadyException(orderId));
     }
 }
