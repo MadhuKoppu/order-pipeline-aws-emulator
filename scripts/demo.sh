@@ -15,6 +15,7 @@
 #   DEMO_PAUSE=0      skip the pauses between steps
 #   DEMO_REPLAYS=3    replay the event 3 times instead of once
 #   DEMO_NOTE='...'   add a customerNote to the order (e.g. a prompt-injection attempt)
+#   DEMO_WAIT_SECONDS=120  how long to wait for each step (a CPU-only local model is slow)
 set -euo pipefail
 
 APP="${APP_URL:-http://localhost:8080}"
@@ -23,6 +24,7 @@ QUEUE="${ORDER_EVENTS_QUEUE:-order-events}"
 PAUSE="${DEMO_PAUSE:-2}"
 REPLAYS="${DEMO_REPLAYS:-1}"
 NOTE="${DEMO_NOTE:-}"
+WAIT_SECONDS="${DEMO_WAIT_SECONDS:-30}"
 
 # shellcheck source=emulator-env.sh
 source "$(dirname "${BASH_SOURCE[0]}")/emulator-env.sh" >/dev/null
@@ -42,7 +44,7 @@ outcomes() {
 }
 wait_for() { # wait_for <description> <command...>
   local what="$1"; shift
-  for _ in $(seq 1 60); do "$@" >/dev/null 2>&1 && return 0; sleep 0.5; done
+  for _ in $(seq 1 $((WAIT_SECONDS * 2))); do "$@" >/dev/null 2>&1 && return 0; sleep 0.5; done
   echo "Timed out waiting for $what" >&2; exit 1
 }
 pretty() { python -m json.tool 2>/dev/null || cat; }
