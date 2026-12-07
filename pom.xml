@@ -20,6 +20,8 @@
 		<aws-sdk.version>2.60.0</aws-sdk.version>
 		<!-- Boot 4.2.0 manages 4.3.0; 4.4.0 is the latest stable release. -->
 		<awaitility.version>4.4.0</awaitility.version>
+		<!-- Spring AI 2.1.0 is built against Spring Boot 4.2.0 and Jackson 3. -->
+		<spring-ai.version>2.1.0</spring-ai.version>
 	</properties>
 
 	<dependencyManagement>
@@ -28,6 +30,13 @@
 				<groupId>software.amazon.awssdk</groupId>
 				<artifactId>bom</artifactId>
 				<version>${aws-sdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -74,6 +83,22 @@
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>apache-client</artifactId>
+		</dependency>
+
+		<!-- Spring AI: ChatClient + structured output. All three providers are on the
+		     classpath; spring.ai.model.chat (set from AI_PROVIDER) activates at most one,
+		     and AI_PROVIDER=mock (the default) activates none. -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-openai</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-anthropic</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-model-ollama</artifactId>
 		</dependency>
 
 		<dependency>
