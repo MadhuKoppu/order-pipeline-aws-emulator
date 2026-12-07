@@ -42,12 +42,19 @@ class OrderTest {
         assertThat(event.orderId()).isEqualTo(order.orderId());
         assertThat(event.total()).isEqualByComparingTo("3.00");
         assertThat(event.lines()).isEqualTo(order.lines());
+        assertThat(event.customerNote()).isNull();
+    }
+
+    @Test
+    void customerNoteTravelsWithTheEvent() {
+        Order order = Order.place("c-1", "USD", List.of(new OrderLine("A", 1, BigDecimal.ONE)), NOW, "gift wrap");
+        assertThat(order.toPlacedEvent().customerNote()).isEqualTo("gift wrap");
     }
 
     @Test
     void orderNeedsAtLeastOneLine() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new Order("id", "c", "USD", List.of(), BigDecimal.ONE, NOW));
+                .isThrownBy(() -> new Order("id", "c", "USD", List.of(), BigDecimal.ONE, NOW, null));
     }
 
     @Test

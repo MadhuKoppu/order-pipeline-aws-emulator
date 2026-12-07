@@ -28,8 +28,8 @@ public class OrderService {
      * exists with no event, and the caller gets a 5xx. A transactional outbox or
      * DynamoDB Streams would close it; see README "Next steps".
      */
-    public Order placeOrder(String customerId, String currency, List<OrderLine> lines) {
-        Order order = Order.place(customerId, currency, lines, clock.instant());
+    public Order placeOrder(String customerId, String currency, List<OrderLine> lines, String customerNote) {
+        Order order = Order.place(customerId, currency, lines, clock.instant(), customerNote);
         orders.save(order);
         events.publish(order.toPlacedEvent());
         log.atInfo().setMessage("Order placed")

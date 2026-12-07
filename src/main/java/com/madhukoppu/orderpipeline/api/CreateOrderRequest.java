@@ -17,7 +17,9 @@ import java.util.List;
 public record CreateOrderRequest(
         @NotBlank @Size(max = 64) String customerId,
         @NotNull @Pattern(regexp = "[A-Z]{3}", message = "must be an ISO 4217 code such as USD") String currency,
-        @NotEmpty @Size(max = 100) List<@Valid @NotNull Line> lines) {
+        @NotEmpty @Size(max = 100) List<@Valid @NotNull Line> lines,
+        /* Optional free text from the customer. Untrusted: it reaches the LLM prompt. */
+        @Size(max = 500) String customerNote) {
 
     public record Line(
             @NotBlank @Size(max = 64) String sku,

@@ -27,7 +27,8 @@ class OrderController {
 
     @PostMapping
     ResponseEntity<CreateOrderResponse> create(@Valid @RequestBody CreateOrderRequest request) {
-        Order order = orders.placeOrder(request.customerId(), request.currency(), request.domainLines());
+        Order order = orders.placeOrder(request.customerId(), request.currency(),
+                request.domainLines(), request.customerNote());
         return ResponseEntity.created(URI.create("/orders/" + order.orderId()))
                 .body(new CreateOrderResponse(order.orderId()));
     }

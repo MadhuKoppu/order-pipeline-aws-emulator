@@ -5,6 +5,7 @@ import com.madhukoppu.orderpipeline.domain.OrderLine;
 import com.madhukoppu.orderpipeline.domain.OrderRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,13 +51,17 @@ class DynamoOrderRepository implements OrderRepository {
                         "quantity", n(String.valueOf(l.quantity())),
                         "unitPrice", n(l.unitPrice().toPlainString()))))
                 .toList();
-        return Map.of(
+        Map<String, AttributeValue> item = new HashMap<>(Map.of(
                 "orderId", s(order.orderId()),
                 "customerId", s(order.customerId()),
                 "currency", s(order.currency()),
                 "lines", AttributeValue.fromL(lines),
                 "total", n(order.total().toPlainString()),
-                "placedAt", s(order.placedAt().toString()));
+                "placedAt", s(order.placedAt().toString())));
+        if (order.customerNote() != null) {
+            item.put("customerNote", s(order.customerNote()));
+        }
+        return item;
     }
 
     private static Order fromItem(Map<String, AttributeValue> item) {
@@ -73,7 +78,8 @@ class DynamoOrderRepository implements OrderRepository {
                 item.get("currency").s(),
                 lines,
                 new BigDecimal(item.get("total").n()),
-                Instant.parse(item.get("placedAt").s()));
+                Instant.parse(item.get("placedAt").s()),
+                item.containsKey("customerNote") ? item.get("customerNote").s() : null);
     }
 
     private static AttributeValue s(String value) {

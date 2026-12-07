@@ -42,13 +42,13 @@ class CreateOrderRequestValidationTest {
 
     @Test
     void validRequestHasNoViolations() {
-        var request = new CreateOrderRequest("c-1", "USD", List.of(line("SKU-1", 2, "19.99")));
+        var request = new CreateOrderRequest("c-1", "USD", List.of(line("SKU-1", 2, "19.99")), null);
         assertThat(invalidPaths(request)).isEmpty();
     }
 
     @Test
     void rejectsBlankCustomerLowercaseCurrencyAndNoLines() {
-        var request = new CreateOrderRequest(" ", "usd", List.of());
+        var request = new CreateOrderRequest(" ", "usd", List.of(), null);
         assertThat(invalidPaths(request)).containsExactlyInAnyOrder("customerId", "currency", "lines");
     }
 
@@ -59,7 +59,7 @@ class CreateOrderRequestValidationTest {
                 line("B", 0, "1.00"),       // quantity must be positive
                 line("C", 1, "0.00"),       // price below 0.01
                 line("D", 1, "1.999"),      // more than 2 decimals
-                line("E", 1, null)));       // missing price
+                line("E", 1, null)), null); // missing price
 
         assertThat(invalidPaths(request)).containsExactlyInAnyOrder(
                 "lines[0].sku", "lines[1].quantity", "lines[2].unitPrice",
@@ -67,10 +67,18 @@ class CreateOrderRequestValidationTest {
     }
 
     @Test
+    void customerNoteIsOptionalButBounded() {
+        var lines = List.of(line("SKU-1", 1, "1.00"));
+        assertThat(invalidPaths(new CreateOrderRequest("c-1", "USD", lines, "leave at the door"))).isEmpty();
+        assertThat(invalidPaths(new CreateOrderRequest("c-1", "USD", lines, "x".repeat(501))))
+                .containsExactly("customerNote");
+    }
+
+    @Test
     void rejectsNullLineEntries() {
         var lines = new java.util.ArrayList<CreateOrderRequest.Line>();
         lines.add(null);
-        assertThat(invalidPaths(new CreateOrderRequest("c-1", "USD", lines)))
+        assertThat(invalidPaths(new CreateOrderRequest("c-1", "USD", lines, null)))
                 .anyMatch(p -> p.startsWith("lines["));
     }
 }

@@ -13,7 +13,8 @@ public record Order(
         String currency,
         List<OrderLine> lines,
         BigDecimal total,
-        Instant placedAt) {
+        Instant placedAt,
+        String customerNote) {
 
     public Order {
         Objects.requireNonNull(orderId, "orderId");
@@ -29,15 +30,21 @@ public record Order(
 
     /** Creates a new order with a fresh id; the total is always derived from the lines. */
     public static Order place(String customerId, String currency, List<OrderLine> lines, Instant now) {
+        return place(customerId, currency, lines, now, null);
+    }
+
+    /** As {@link #place(String, String, List, Instant)}, with an optional customer note (may be null). */
+    public static Order place(String customerId, String currency, List<OrderLine> lines, Instant now,
+                              String customerNote) {
         BigDecimal total = lines.stream()
                 .map(OrderLine::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
-        return new Order(UUID.randomUUID().toString(), customerId, currency, lines, total, now);
+        return new Order(UUID.randomUUID().toString(), customerId, currency, lines, total, now, customerNote);
     }
 
     public OrderPlacedEvent toPlacedEvent() {
         return new OrderPlacedEvent(OrderPlacedEvent.TYPE, OrderPlacedEvent.VERSION,
-                orderId, customerId, currency, lines, total, placedAt);
+                orderId, customerId, currency, lines, total, placedAt, customerNote);
     }
 }
